@@ -139,6 +139,17 @@
 
   // N ÷ b by chunks: 1428 = 1200 + 120 + 108
   function chunkLines(N, b) {
+    // 140 ÷ 7: hide the zeros (14 ÷ 7 = 2), then put them back (20)
+    if (Number.isInteger(N) && b % 10 !== 0) {
+      for (let k = String(N).length - String(N).replace(/0+$/, '').length; k >= 1; k--) {
+        const M = N / P10(k), z = '0'.repeat(k), word = k === 1 ? 'the 0' : `the ${z}`;
+        if (!Number.isInteger(M) || M % b !== 0) continue;
+        const qm = M / b;
+        return [`${M}${X(z)} ÷ ${b} → ${C(M)} ÷ ${b}${L(`pretend ${word} isn't there`)}`,
+          ...chunkLines(M, b),
+          `${qm} → ${qm}${C(z)}${L(`add ${word} back`)}`];
+      }
+    }
     const n = fmt(N), q = r(N / b), parts = mergeParts(placeParts(q), 3);
     if (parts.length <= 1) return [`${n} ÷ ${b} = ${C(fmt(q))}`];
     const chunks = parts.map((p) => r(p * b));

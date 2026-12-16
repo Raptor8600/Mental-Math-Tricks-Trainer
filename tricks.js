@@ -100,6 +100,13 @@
   }
 
   function doubleChain(n, t) { let x = n; const ch = [fmt(n)]; for (let i = 0; i < t; i++) { x = r(x * 2); ch.push(fmt(x)); } ch[t] = C(ch[t]); return ch.join(' → '); }
+  // x ÷ 2 for awkward numbers: halve each place separately (790 = 700 + 90 → 350 + 45)
+  function halfLines(x) {
+    const v = r(x / 2), parts = mergeParts(placeParts(x), 3);
+    if (x <= 30 || parts.length < 2 || /^[02468.]+$/.test(fmt(x))) return [`${fmt(x)} ÷ 2 = ${C(fmt(v))}`];
+    return [`${fmt(x)} ÷ 2 → ${fmt(x)} = ${parts.map((p) => C(fmt(p))).join(' + ')}${L('halve each piece')}`,
+      `${parts.map((p) => `${fmt(p)} ÷ 2`).join(' + ')} = ${parts.map((p) => fmt(r(p / 2))).join(' + ')} = ${C(fmt(v))}`];
+  }
   function halveChain(n, t) { let x = n; const ch = [fmt(n)]; for (let i = 0; i < t; i++) { x = r(x / 2); ch.push(fmt(x)); } ch[t] = C(ch[t]); return ch.join(' → '); }
 
   // a × B where B is round (40, 300, 1000…) → a × 4 × 10
@@ -560,7 +567,9 @@
   add({ id: 'x5', cat: 'mul', name: '× 5 = × 10 ÷ 2', diffs: ['easy', 'medium'], make(d) {
     const n = d === 'easy' ? pick([ri(12, 99), ri(101, 499)]) : r(pick([ri(101, 999) / 10, ri(1001, 9999), ri(101, 999) / 100]));
     const t = r(n * 10), v = r(n * 5);
-    return { q: `${fmt(n)} × 5`, a: v, rule: '× 5 = × 10 ÷ 2', steps: [`${fmt(n)} × 10 = ${shiftR(n, 1)}`, `${fmt(t)} ÷ 2 = ${C(fmt(v))}`] };
+    if (Number.isInteger(n) && n % 2 === 0)   // even: halve first, then the × 10 is just a 0
+      return { q: `${fmt(n)} × 5`, a: v, rule: '× 5 = ÷ 2 × 10', steps: [...halfLines(n), `${fmt(n / 2)} × 10 = ${fmt(n / 2)}${C('0')}`] };
+    return { q: `${fmt(n)} × 5`, a: v, rule: '× 5 = × 10 ÷ 2', steps: [`${fmt(n)} × 10 = ${shiftR(n, 1)}`, ...halfLines(t)] };
   } });
 
   add({ id: 'x25', cat: 'mul', name: '× 25 = × 100 ÷ 4', diffs: ['medium', 'hard'], make(d) {

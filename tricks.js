@@ -416,10 +416,11 @@
   } });
 
   /* ----- % change ----- */
-  add({ id: 'pctChange', cat: 'pctchg', name: '% increase / decrease', diffs: ['easy', 'medium', 'hard'], make(d) {
+  // two steps (find the %, then add/subtract it), so it starts at Medium
+  add({ id: 'pctChange', cat: 'pctchg', name: '% increase / decrease', diffs: ['medium', 'hard'], make(d) {
     const up = chance(0.5);
     let n, p;
-    if (d === 'easy') {   // round numbers only: 80 + 10%, 200 − 25%, 60 + 50%
+    if (d === 'medium' && chance(0.5)) {   // round numbers: 190 − 30%, 200 − 25%, 80 + 10%
       n = pick([ri(2, 20) * 10, ri(1, 9) * 100, ri(2, 10) * 20]); p = pick([10, 20, 25, 50, 5, 30, 40, 75]);
       if (!Number.isInteger(r(n * p / 100))) return null;
     } else if (d === 'medium') { n = r(pick([ri(2, 99) * 10, ri(101, 999), ri(101, 999) / 10])); p = pick([5, 10, 15, 20, 25, 30, 40, 50, ri(2, 49)]); }

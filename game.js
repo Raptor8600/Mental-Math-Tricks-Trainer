@@ -106,6 +106,7 @@
             .replace(/\[\[(.+?)\]\]/g, '<b class="chg">$1</b>')
             .replace(/\{\{(.+?)\}\}/g, '<b class="mov">$1</b>')
             .replace(/~~(.+?)~~/g, '<s class="rm">$1</s>')
+            .replace(/«(.+?)»/g, '<span class="lbl">$1</span>')
             .replace(/⦅(.+?)⦆/g, '<b class="pa">$1</b>')
             .replace(/⦃(.+?)⦄/g, '<b class="pb">$1</b>')
             .replace(/⦗(.+?)⦘/g, '<b class="pc">$1</b>')

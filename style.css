@@ -239,3 +239,5 @@ button.danger:hover { background: rgba(255, 107, 107, .12); }
 .how-score ul { margin: 6px 0 0; padding-left: 4px; list-style: none; }
 .how-score li { margin: 3px 0; }
 .how-score li b { color: #fff; }
+.lbl { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 10px; background: rgba(199, 146, 234, .15); color: var(--purple); font-family: inherit; font-size: .78em; font-weight: 700; vertical-align: 1px; }
+li.blurme .lbl { filter: none; }

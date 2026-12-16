@@ -41,6 +41,7 @@
   const M = (s) => `{{${s}}}`;
   const X = (s) => `~~${s}~~`;
   // colour pairs: same colour = multiply those two together
+  const L = (s) => `   «${s}»`;   // word label: the only place words are allowed in a hint
   const PA = (s) => `⦅${s}⦆`, PB = (s) => `⦃${s}⦄`, PC = (s) => `⦗${s}⦘`;
   const LA = (k) => '⟵'.repeat(k);
   const RA = (k) => '⟶'.repeat(k);
@@ -619,15 +620,15 @@
     const dx = x - base, dy = y - base, left = x + dy, right = dx * dy, z = String(base).length - 1, v = x * y;
     const gap = (n, dd) => (dd < 0 ? `${base} − ${n} = ${C(-dd)}` : `${n} − ${base} = ${C(dd)}`);
     const lines = [`${gap(x, dx)}    ${gap(y, dy)}`];
-    lines.push(`${x} ${dy < 0 ? '−' : '+'} ${Math.abs(dy)} = ${C(left)}`);
-    lines.push(`${dx < 0 ? -dx : dx} × ${dy < 0 ? -dy : dy} = ${C(Math.abs(right))}${right < 0 ? '  (−)' : ''}`);
+    lines.push(`${x} ${dy < 0 ? '−' : '+'} ${Math.abs(dy)} = ${C(left)}${L('first half')}`);
+    lines.push(`${dx < 0 ? -dx : dx} × ${dy < 0 ? -dy : dy} = ${C(Math.abs(right))}${right < 0 ? '  (−)' : ''}${L(right < 0 ? 'second half (take it away)' : 'second half')}`);
     if (right >= 0 && right < P10(z)) {
-      lines.push(`${left} | ${C(String(right).padStart(z, '0'))} → ${C(v)}`);
+      lines.push(`${left} | ${C(String(right).padStart(z, '0'))} → ${C(v)}${L(String(right).length < z ? `stick them together · second half needs ${z} digits (${right} → ${String(right).padStart(z, '0')})` : 'stick them together')}`);
     } else if (right >= 0) {
       const carry = Math.floor(right / P10(z)), rest = right % P10(z);
-      lines.push(`${left} | ${right} → ${left} + ${C(carry)} | ${String(rest).padStart(z, '0')} → ${C(v)}`);
+      lines.push(`${left} | ${right} → ${left} + ${C(carry)} | ${String(rest).padStart(z, '0')} → ${C(v)}${L('second half too long → carry ' + carry + ' into first half')}`);
     } else {
-      lines.push(`${left}${'0'.repeat(z)} − ${-right} = ${C(v)}`);
+      lines.push(`${left}${'0'.repeat(z)} − ${-right} = ${C(v)}${L(`first half & ${'0'.repeat(z)}, then − second half`)}`);
     }
     return { q: `${x} × ${y}`, a: v, rule: `${gap(x, dx).replace(/\[\[|\]\]/g, '')} · ${gap(y, dy).replace(/\[\[|\]\]/g, '')} → ✕`, steps: lines };
   } });

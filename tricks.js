@@ -169,13 +169,29 @@
 
   // reduce a fraction with friendly common factors
   function friendly(g) { if (g <= 12) return g; for (const c of [1000, 500, 250, 125, 100, 50, 25, 20, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2]) if (g % c === 0) return c; return g; }
+  // simplify in steps you can SEE, never "spot the big common factor":
+  // both end in 0 → cross off zeros · both even → ÷ 2 · both end in 0/5 → ÷ 5 · digit sums share 3 → ÷ 3
+  const dsum = (n) => String(n).split('').map(Number);
   function reduceLines(a, b, lines) {
-    let g = gcd(a, b);
-    while (g > 1) {
-      const f = friendly(g);
-      lines.push(`${a}/${b} = (${a} ÷ ${C(f)})/(${b} ÷ ${C(f)}) = ${C(`${a / f}/${b / f}`)}`);
-      a /= f; b /= f; g /= f;
+    if (gcd(a, b) === 1) return [a, b];
+    let z = 0; while (a % 10 === 0 && b % 10 === 0 && a > 0) { a /= 10; b /= 10; z++; }
+    if (z) lines.push(`${a}${X('0'.repeat(z))}/${b}${X('0'.repeat(z))} = ${C(`${a}/${b}`)}`);
+    const step = (f) => {
+      let n = 0, chainTxt = `${a}/${b}`;
+      while (a % f === 0 && b % f === 0) { a /= f; b /= f; n++; chainTxt += ` → ${a}/${b}`; if (n === 1) var one = [a * f, b * f]; }
+      if (n === 1) lines.push(`${one[0]}/${one[1]} = (${one[0]} ÷ ${C(f)})/(${one[1]} ÷ ${C(f)}) = ${C(`${a}/${b}`)}`);
+      else if (n > 1) lines.push(`÷ ${C(f)}:  ${chainTxt.replace(/ ([^ ]+)$/, ` ${C('$1')}`)}`);
+    };
+    step(2); step(5);
+    if (a % 3 === 0 && b % 3 === 0) {
+      if (Math.max(a, b) > 30) {
+        const sa = dsum(a), sb = dsum(b), ta = sa.reduce((x, y) => x + y), tb = sb.reduce((x, y) => x + y);
+        lines.push(`${sa.join(' + ')} = ${C(ta)}    ${sb.join(' + ')} = ${C(tb)}    ${ta} ÷ 3 ✓  ${tb} ÷ 3 ✓`);
+      }
+      step(3);
     }
+    const g = gcd(a, b);
+    if (g > 1) { lines.push(`${a}/${b} = (${a} ÷ ${C(g)})/(${b} ÷ ${C(g)}) = ${C(`${a / g}/${b / g}`)}`); a /= g; b /= g; }
     return [a, b];
   }
 

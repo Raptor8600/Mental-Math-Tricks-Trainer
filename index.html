@@ -53,9 +53,18 @@
 
             <div id="progress" class="progress-box">
                 <h3>📈 Your progress</h3>
+                <div class="how-score">
+                    <b>How scoring works</b> (each trick, last 5–8 tries)
+                    <ul>
+                        <li>✅ <b>Right first try</b> earns points · ❌ wrong = 0</li>
+                        <li>📶 <b>Harder levels</b> are worth more (Easy-only tops out at 55%)</li>
+                        <li>⏱ <b>Speed:</b> full points under Easy 10s · Medium 20s · Hard 35s · Extreme 60s, less when slower</li>
+                        <li>🏆 <b>Mastered</b> = 80%+ skill and your last 3 right</li>
+                    </ul>
+                </div>
                 <div id="progressBody"></div>
-                <p class="muted small-print">A trick is <b>Mastered</b> when you get 80%+ of your last 5–8 tries right on the first try, including the last 3 in a row.
-                    Progress is saved in this browser and stays until you reset it (or clear this site's data / use a private window).</p>
+                <p class="muted small-print">History bars: taller = harder level, dark green = right but slow.
+                    Progress is saved in this browser until you reset it (or clear site data / use a private window).</p>
                 <button id="resetBtn" class="danger small">↺ Reset progress</button>
             </div>
         </section>

@@ -68,6 +68,6 @@ Answers can be typed as `0.375`, `37.5%`, `3/8` or `.0174`; commas are ignored.
 
 ## Progress
 
-The main menu shows how far you've got, Quizlet-style: each trick is **Not started**, **Still learning**, **Almost there** or **Mastered**, grouped by topic, with your last 8 first-try results, accuracy, average time, the hardest level you've beaten, and a **Practice ▶** button. A trick is Mastered at 80%+ first-try on its recent tries, including the last 3 in a row.
+The main menu shows how far you've got, Quizlet-style: each trick is **Not started**, **Still learning**, **Almost there** or **Mastered**, grouped by topic, with your last 8 tries (bar height = difficulty, dark green = right but slow), accuracy, average time, how many were fast, the hardest level you've beaten, and a **Practice ▶** button. Each trick gets a **skill score** from its last 5–8 tries, not just how many you've done: a first-try right answer earns full points on that trick's hardest difficulty (55% on its easiest) and within the target time (Easy 10s · Medium 20s · Hard 35s · Extreme 60s), sliding to half points at 3× slower; wrong answers earn 0. **Mastered** = skill 80%+ with the last 3 right, so it takes the harder levels *and* speed. **Almost there** = 50%+.
 
 Progress is saved in the browser's `localStorage` (no account, nothing sent anywhere). It stays until you press **↺ Reset progress** or clear the site's data; private windows don't keep it.

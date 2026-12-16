@@ -36,7 +36,8 @@
     function recordStat(id, ok, ms, diff) {
         const st = stats(); const s = st[id] || { n: 0, ok: 0, ms: 0 };
         s.n++; if (ok) s.ok++; s.ms += ms;
-        s.r = (s.r || []).concat(ok ? 1 : 0).slice(-8);          // last 8 first-try results
+        // last 8 tries: [right first try?, difficulty, seconds]
+        s.h = hist(s).concat([[ok ? 1 : 0, DIFF_RANK[diff] || 1, Math.round(ms / 100) / 10]]).slice(-8); delete s.r;
         if (ok) s.hi = Math.max(s.hi || 0, DIFF_RANK[diff] || 0); // hardest level answered right
         st[id] = s;
         const m = st[META] || { days: [] };
@@ -54,11 +55,33 @@
         { key: 'familiar', label: 'Almost there' },
         { key: 'mastered', label: 'Mastered' },
     ];
-    function level(s) {
+    // ---- skill score: accuracy × difficulty × speed ----
+    const TARGET = { 1: 10, 2: 20, 3: 35, 4: 60 };   // seconds that count as "fast" per difficulty
+    const hist = (s) => (s.h || (s.r || []).map((x) => [x, 1, null]));   // older saves had no difficulty/time
+    // how much a right answer is worth at this difficulty: the trick's hardest level = full credit, its easiest = 55%
+    function diffWeight(t, d) {
+        const ds = t.diffs.map((x) => DIFF_RANK[x]);
+        if (ds.length < 2) return 1;
+        const i = ds.indexOf(d);
+        return i < 0 ? (d > ds[ds.length - 1] ? 1 : 0.55) : 0.55 + 0.45 * i / (ds.length - 1);
+    }
+    // within the target time = full credit, 3× the target or slower = half credit
+    function speedWeight(d, sec) {
+        if (sec == null) return 0.8;
+        const tg = TARGET[d] || 20;
+        return sec <= tg ? 1 : sec >= 3 * tg ? 0.5 : 1 - 0.25 * (sec - tg) / tg;
+    }
+    function skill(t, s) {
         if (!s || !s.n) return 0;
-        const r = s.r || [], got = r.reduce((a, b) => a + b, 0), last3 = r.slice(-3);
-        if (r.length >= 5 && got / r.length >= 0.8 && last3.every(Boolean)) return 3;
-        if (r.length >= 3 && got / r.length >= 0.5) return 2;
+        const h = hist(s);
+        const pts = h.reduce((a, [ok, d, sec]) => a + (ok ? diffWeight(t, d) * speedWeight(d, sec) : 0), 0);
+        return Math.round(pts / Math.max(h.length, 5) * 100);   // fewer than 5 tries can't score high yet
+    }
+    function level(t, s) {
+        if (!s || !s.n) return 0;
+        const sc = skill(t, s), last3 = hist(s).slice(-3);
+        if (sc >= 80 && last3.length === 3 && last3.every((x) => x[0])) return 3;
+        if (sc >= 50) return 2;
         return 1;
     }
     function dayStreak(days) {
@@ -118,13 +141,14 @@
     function renderProgress() {
         const st = stats(), open = new Set([...document.querySelectorAll('#progress details[open]')].map((d) => d.dataset.cat));
         const all = [0, 0, 0, 0];
-        let answered = 0, right = 0;
-        T.TRICKS.forEach((t) => { const s = st[t.id]; all[level(s)]++; if (s) { answered += s.n; right += s.ok; } });
+        let answered = 0, right = 0, skillSum = 0;
+        T.TRICKS.forEach((t) => { const s = st[t.id]; all[level(t, s)]++; skillSum += skill(t, s); if (s) { answered += s.n; right += s.ok; } });
+        const overall = Math.round(skillSum / T.TRICKS.length);
         const total = T.TRICKS.length, streak = dayStreak((st[META] || { days: [] }).days);
         $('progressTop').innerHTML = answered
-            ? `📈 <b>${all[3]}</b> of ${total} tricks mastered${streak ? ` · 🔥 ${streak}-day streak` : ''} · <a href="#progress">see progress ↓</a>`
+            ? `📈 Skill <b>${overall}%</b> · ${all[3]} of ${total} tricks mastered${streak ? ` · 🔥 ${streak}-day streak` : ''} · <a href="#progress">see progress ↓</a>`
             : '';
-        let html = `<div class="prog-head"><div><b class="big-num">${Math.round(all[3] / total * 100)}%</b> mastered</div>` +
+        let html = `<div class="prog-head"><div><b class="big-num">${overall}%</b> skill <span class="muted">· ${all[3]}/${total} mastered</span></div>` +
             `<div class="prog-stats"><span><b>${answered}</b> answered</span><span><b>${answered ? Math.round(right / answered * 100) : 0}%</b> first try</span><span><b>${streak}</b> day streak</span></div></div>` +
             bar(all, total) +
             `<div class="prog-legend">${LEVELS.slice().reverse().map((L, i) => `<span><i class="dot lv${3 - i}"></i>${L.label} <b>${all[3 - i]}</b></span>`).join('')}</div>`;
@@ -132,16 +156,18 @@
         T.TRICKS.forEach((t) => (groups[t.cat] = groups[t.cat] || []).push(t));
         Object.keys(groups).forEach((cat) => {
             const ts = groups[cat], c = [0, 0, 0, 0];
-            ts.forEach((t) => c[level(st[t.id])]++);
+            let cs = 0; ts.forEach((t) => { c[level(t, st[t.id])]++; cs += skill(t, st[t.id]); });
             html += `<details data-cat="${cat}"${open.has(cat) ? ' open' : ''}><summary><span class="pc-name">${esc(CAT_LABEL[cat] || cat)}</span>` +
-                `<span class="pc-bar">${bar(c, ts.length)}</span><span class="pc-num">${c[3]}/${ts.length}</span></summary><table class="prog-table">` +
+                `<span class="pc-bar">${bar(c, ts.length)}</span><span class="pc-num">${Math.round(cs / ts.length)}%</span></summary><table class="prog-table">` +
                 ts.map((t) => {
-                    const s = st[t.id], lv = level(s), r = (s && s.r) || [];
+                    const s = st[t.id], lv = level(t, s), h = s ? hist(s) : [], sc = skill(t, s);
                     const diff = t.diffs.includes(S.diff) ? S.diff : t.diffs[0];
-                    const meta = s ? [`${Math.round(s.ok / s.n * 100)}% right`, `${(s.ms / s.n / 1000).toFixed(1)}s avg`, s.hi ? `best: ${DIFF_NAME[s.hi]}` : ''].filter(Boolean).join(' · ') : '';
+                    const timed = h.filter((x) => x[2] != null), fastN = timed.filter((x) => x[0] && x[2] <= TARGET[x[1]]).length;
+                    const meta = s ? [`skill <b>${sc}%</b>`, `${Math.round(s.ok / s.n * 100)}% right`, `${(s.ms / s.n / 1000).toFixed(1)}s avg`,
+                        timed.length ? `${fastN}/${timed.length} fast` : '', s.hi ? `best: ${DIFF_NAME[s.hi]}` : ''].filter(Boolean).join(' · ') : '';
                     return `<tr><td><span class="lvtag lv${lv}">${LEVELS[lv].label}</span></td>` +
                         `<td>${esc(t.name)}${meta ? `<div class="pmeta">${meta}</div>` : ''}</td>` +
-                        `<td class="recent">${r.map((x) => (x ? '<i class="ok"></i>' : '<i class="no"></i>')).join('')}</td>` +
+                        `<td class="recent">${h.map(([ok, d, sec]) => `<i class="${ok ? (sec != null && sec > TARGET[d] ? 'slow' : 'ok') : 'no'}" style="height:${4 + 4 * d}px" title="${DIFF_NAME[d]}${sec != null ? ' · ' + sec + 's' : ''}"></i>`).join('')}</td>` +
                         `<td><button class="small drill-p" data-id="${t.id}" data-diff="${diff}">Practice ▶</button></td></tr>`;
                 }).join('') + '</table></details>';
         });

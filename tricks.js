@@ -191,16 +191,30 @@
     lines.push(`${fmt(dec)} × 100 = ${shiftR(dec, 2)} = ${C(fmt(r(dec * 100)) + '%')}`);
   }
 
-  // A ÷ B = ?%
+  // A ÷ B = ?%  →  add 2 zeros to A first, then divide
+  const FRIENDLY_DIV = [1, 2, 4, 5, 8, 10, 16, 20, 25, 40, 50, 80, 100, 125, 250, 1000];
   function whatPctLines(A, B) {
+    const p = r(A / B * 100), X = r(A * 100), kB = decs(B), Bi = Math.round(B * P10(kB));
+    const easyDiv = (Bi <= 60 || FRIENDLY_DIV.includes(Bi)) && kB <= 2 && placeParts(p).length <= 3;
+    if (!easyDiv) return whatPctFracLines(A, B);
+    const lines = [`${fmt(A)} ÷ ${fmt(B)} = ${fmt(A)} × 100 ÷ ${fmt(B)}`, `${fmt(A)} × 100 = ${shiftR(A, 2)}`];
+    lines.push(...(kB ? decDivLines(X, B).lines : divLines(X, B)));
+    lines.push(`${fmt(p)} → ${C(fmt(p) + '%')}`);
+    return { lines, v: p };
+  }
+  // fallback for awkward divisors: simplify the fraction, make the bottom 100, then × 100
+  function whatPctFracLines(A, B) {
     const lines = [], k = Math.max(decs(A), decs(B));
     let a = Math.round(A * P10(k)), b = Math.round(B * P10(k));
     if (k > 0) lines.push(`${fmt(A)} ÷ ${fmt(B)} = (${fmt(A)} × ${P10(k)})/(${fmt(B)} × ${P10(k)}) = ${C(`${a}/${b}`)}`);
     else lines.push(`${fmt(A)} ÷ ${fmt(B)} = ${a}/${b}`);
     [a, b] = reduceLines(a, b, lines);
-    toPctLines(a, b, lines);
-    return { lines, v: r(A / B * 100) };
+    const p = r(A / B * 100);
+    if (b > 1000) { toPctLines(a, b, lines); return { lines, v: p }; }
+    lines.push(`${a}/${b} = ${a} × 100 ÷ ${b}`, `${a} × 100 = ${shiftR(a, 2)}`, ...divLines(a * 100, b), `${fmt(p)} → ${C(fmt(p) + '%')}`);
+    return { lines, v: p };
   }
+  const core = (x) => { let c = x; while (c >= 10 && c % 10 === 0) c /= 10; return c; };
 
   /* ---------- Percent of a number ---------- */
   const PF = { 50: [1, 2], 25: [1, 4], 75: [3, 4], 20: [1, 5], 40: [2, 5], 60: [3, 5], 80: [4, 5], 12.5: [1, 8], 37.5: [3, 8], 62.5: [5, 8], 87.5: [7, 8], 150: [3, 2], 125: [5, 4], 250: [5, 2], 2.5: [1, 40] };
@@ -208,6 +222,17 @@
 
   function pctOfLines(p, n) {
     const v = r(p * n / 100), ps = fmt(p), ns = fmt(n), lines = [];
+
+    // the zeros route: 30% × 400 = 30 × 400 ÷ 100 → multiply, then take 2 zeros off
+    if (Number.isInteger(p) && Number.isInteger(n) && p > 0 && n > 0 && !PF[p] &&
+        ((core(p) < 10 && core(n) < 100) || (core(n) < 10 && core(p) < 100))) {
+      const P = p * n, cp = core(p), cn = core(n), cc = cp * cn, z = String(P).length - String(cc).length;
+      lines.push(`${ps}% × ${ns} = ${ps} × ${ns} ÷ 100`);
+      lines.push(Math.max(cp, cn) < 10 ? mulLine(cp, cn) : mulLine(Math.max(cp, cn), Math.min(cp, cn)));
+      if (z > 0) lines.push(`${ps} × ${ns} = ${cc}${C('0'.repeat(z))}`);
+      lines.push(`${fmt(P)} ÷ 100 = ${shiftL(P, 2)}`);
+      return { lines, v };
+    }
 
     // swap: 36% × 25 = 25% × 36
     if (Number.isInteger(n) && n <= 100 && PF[n] && !PF[p] && Number.isInteger(p) && p > 10) {
@@ -420,39 +445,39 @@
     return { q: `${fmt(p)}%`, kind: 'frac', frac: [num, den], a: num / den, rule: '% = ÷ 100', steps: lines };
   } });
 
-  add({ id: 'fracAddSub', cat: 'frac', name: 'Add / subtract fractions (common bottom)', diffs: ['easy', 'medium', 'hard'], make(d) {
+  add({ id: 'fracAddSub', cat: 'frac', name: 'Add / subtract fractions: butterfly method', diffs: ['easy', 'medium', 'hard'], make(d) {
     let b, e;
     if (d === 'easy') { b = pick([2, 3, 4, 5]); e = b * pick([2, 3]); if (chance(0.5)) [b, e] = [e, b]; }
     else if (d === 'medium') { b = ri(2, 9); e = riWhere(2, 12, (x) => x !== b); }
-    else { b = ri(6, 24); e = riWhere(4, 24, (x) => x !== b && lcm(x, b) <= 144 && lcm(x, b) !== Math.max(x, b)); }
+    else { b = ri(4, 15); e = riWhere(4, 15, (x) => x !== b && x * b <= 180); }
     let a = coprimeBelow(b), c = coprimeBelow(e), op = chance(0.5) ? '+' : '−';
     if (op === '−' && a / b < c / e) { [a, b, c, e] = [c, e, a, b]; }
     if (a * e === c * b) op = '+';
-    const L = lcm(b, e), m1 = L / b, m2 = L / e, lines = [];
-    if (m1 > 1) lines.push(`${a}/${b} = (${a} × ${C(m1)})/(${b} × ${C(m1)}) = ${C(`${a * m1}/${L}`)}`);
-    if (m2 > 1) lines.push(`${c}/${e} = (${c} × ${C(m2)})/(${e} × ${C(m2)}) = ${C(`${c * m2}/${L}`)}`);
-    const num = op === '+' ? a * m1 + c * m2 : a * m1 - c * m2;
-    lines.push(`${a * m1}/${L} ${op} ${c * m2}/${L} = (${a * m1} ${op} ${c * m2})/${L} = ${C(`${num}/${L}`)}`);
-    const [n2, d2] = reduceLines(num, L, lines);
-    return { q: `${a}/${b} ${op} ${c}/${e}`, kind: 'frac', frac: [n2, d2], a: n2 / d2, rule: '', steps: lines };
+    // 🦋 butterfly: cross-multiply for the wings, multiply the bottoms for the body
+    const w1 = a * e, w2 = c * b, body = b * e, num = op === '+' ? w1 + w2 : w1 - w2, lines = [];
+    lines.push(`${a}/${b} ${op} ${c}/${e} = (${a} × ${e} ${op} ${c} × ${b})/(${b} × ${e})`);
+    lines.push(`${a} × ${e} = ${C(w1)}    ${c} × ${b} = ${C(w2)}    ${b} × ${e} = ${C(body)}`);
+    lines.push(`(${w1} ${op} ${w2})/${body} = ${C(`${num}/${body}`)}`);
+    const [n2, d2] = reduceLines(num, body, lines);
+    return { q: `${a}/${b} ${op} ${c}/${e}`, kind: 'frac', frac: [n2, d2], a: n2 / d2, rule: `🦋 ${a}/${b} ✕ ${c}/${e}`, steps: lines };
   } });
 
-  add({ id: 'fracMulDiv', cat: 'frac', name: '× / ÷ fractions (cross-cancel first)', diffs: ['medium', 'hard'], make(d) {
-    const lim = d === 'medium' ? 12 : 30;
+  add({ id: 'fracMulDiv', cat: 'frac', name: '× fractions straight across · ÷ = flip, then ×', diffs: ['easy', 'medium', 'hard'], make(d) {
+    const lim = d === 'easy' ? 9 : d === 'medium' ? 12 : 30;
     for (let t = 0; t < 2000; t++) {
       const a = ri(1, lim), b = ri(2, lim), c = ri(1, lim), e = ri(2, lim);
       if (gcd(a, b) !== 1 || gcd(c, e) !== 1) continue;
       const g1 = gcd(a, e), g2 = gcd(c, b);
-      if (g1 * g2 < (d === 'medium' ? 2 : 6)) continue;
+      if (g1 * g2 < (d === 'easy' ? 1 : d === 'medium' ? 2 : 6)) continue;
       const isDiv = chance(0.5), lines = [];
       let q = `${a}/${b} × ${c}/${e}`;
       if (isDiv) { q = `${a}/${b} ÷ ${e}/${c}`; lines.push(`${a}/${b} ÷ ${e}/${c} = ${a}/${b} × ${C(`${c}/${e}`)}`); }
       const dv = (x, g) => (g > 1 ? `(${x} ÷ ${C(g)})` : `${x}`);
-      lines.push(`${dv(a, g1)}/${dv(b, g2)} × ${dv(c, g2)}/${dv(e, g1)} = ${C(`${a / g1}/${b / g2}`)} × ${C(`${c / g2}/${e / g1}`)}`);
+      if (g1 * g2 > 1) lines.push(`${dv(a, g1)}/${dv(b, g2)} × ${dv(c, g2)}/${dv(e, g1)} = ${C(`${a / g1}/${b / g2}`)} × ${C(`${c / g2}/${e / g1}`)}`);
       const num = (a / g1) * (c / g2), den = (b / g2) * (e / g1);
       lines.push(`(${a / g1} × ${c / g2})/(${b / g2} × ${e / g1}) = ${C(`${num}/${den}`)}`);
       const [n2, d2] = reduceLines(num, den, lines);
-      return { q, kind: 'frac', frac: [n2, d2], a: n2 / d2, rule: isDiv ? '÷ 2/3 = × 3/2' : '', steps: lines };
+      return { q, kind: 'frac', frac: [n2, d2], a: n2 / d2, rule: isDiv ? `÷ ${e}/${c} = × ${c}/${e}` : '↑ × ↑ / ↓ × ↓', steps: lines };
     }
     return null;
   } });
@@ -551,6 +576,28 @@
     if (n % 10 === 5) { const a = (n - 5) / 10; return a >= 10 ? `${n}² → ${mulLine(a, a + 1)} | 25 → ${C(n * n)}` : `${n}² → ${a} × ${a + 1} = ${a * (a + 1)} | 25 → ${C(n * n)}`; }
     const m = n / 10; return `${n}² = ${m}² & 00 → ${m * m}${C('00')}`;
   }
+  add({ id: 'near100', cat: 'mul', name: 'Near 100 / 1000: subtract crosswise', diffs: ['easy', 'medium', 'hard'], make(d) {
+    let base, x, y;
+    if (d === 'easy') { base = 100; x = ri(91, 99); y = ri(91, 99); }
+    else if (d === 'medium') [base, x, y] = pick([[100, ri(85, 99), ri(85, 99)], [100, ri(101, 112), ri(101, 112)]]);
+    else [base, x, y] = pick([[1000, ri(985, 999), ri(985, 999)], [1000, ri(1001, 1025), ri(1001, 1025)], [100, ri(78, 95), ri(78, 95)], [100, ri(91, 99), ri(101, 109)]]);
+    if (x === base || y === base) return null;
+    const dx = x - base, dy = y - base, left = x + dy, right = dx * dy, z = String(base).length - 1, v = x * y;
+    const gap = (n, dd) => (dd < 0 ? `${base} − ${n} = ${C(-dd)}` : `${n} − ${base} = ${C(dd)}`);
+    const lines = [`${gap(x, dx)}    ${gap(y, dy)}`];
+    lines.push(`${x} ${dy < 0 ? '−' : '+'} ${Math.abs(dy)} = ${C(left)}`);
+    lines.push(`${dx < 0 ? -dx : dx} × ${dy < 0 ? -dy : dy} = ${C(Math.abs(right))}${right < 0 ? '  (−)' : ''}`);
+    if (right >= 0 && right < P10(z)) {
+      lines.push(`${left} | ${C(String(right).padStart(z, '0'))} → ${C(v)}`);
+    } else if (right >= 0) {
+      const carry = Math.floor(right / P10(z)), rest = right % P10(z);
+      lines.push(`${left} | ${right} → ${left} + ${C(carry)} | ${String(rest).padStart(z, '0')} → ${C(v)}`);
+    } else {
+      lines.push(`${left}${'0'.repeat(z)} − ${-right} = ${C(v)}`);
+    }
+    return { q: `${x} × ${y}`, a: v, rule: `${gap(x, dx).replace(/\[\[|\]\]/g, '')} · ${gap(y, dy).replace(/\[\[|\]\]/g, '')} → ✕`, steps: lines };
+  } });
+
   add({ id: 'sq5', cat: 'mul', name: 'Squaring numbers ending in 5', diffs: ['medium', 'hard'], make(d) {
     let a, k = 0;
     if (d === 'medium') a = ri(1, 9);

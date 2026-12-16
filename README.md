@@ -33,16 +33,16 @@ Colours in the app:
 
 The last step stays blurred until you answer (click it to peek).
 
-## Topics (36 tricks + 6 multi-step types)
+## Topics (37 tricks + 6 multi-step types)
 
-- **% of**: chunking 10% / 5% / 1% / 0.5% / 0.1%, friendly fractions (12.5% = 1/8), the swap (36% of 25 = 25% of 36)
-- **What %**: divide, then × 100 (move the point 2 right); reverse % (15% of ? = 9.6)
+- **% of**: multiply, then remove 2 zeros (30% × 400 → 3 × 4 = 12 → 12000 → 120); chunking 10% / 5% / 1% / 0.5% / 0.1%, friendly fractions (12.5% = 1/8), the swap (36% of 25 = 25% of 36)
+- **What %**: add 2 zeros, then divide (3 ÷ 4 → 300 ÷ 4 = 75%); reverse % (15% of ? = 9.6)
 - **% change**: + / − a % (also as a multiplier: +15% = × 1.15)
-- **Fractions**: fraction of a number, fraction ↔ %, add/subtract, × / ÷ with cross-cancelling
+- **Fractions**: fraction of a number, fraction ↔ %, add/subtract with the butterfly method, × straight across, ÷ = flip then ×, cross-cancelling
 - **Decimals**: decimal × decimal (count the places), ÷ a decimal, decimal → fraction
-- **Multiply**: × 5, × 25, × 125, × 9 / 99 / 999, × 11, doubling, squares ending in 5, (n − d)(n + d),
+- **Multiply**: near 100 / 1000 crosswise (97 × 96 → 97 − 4 = 93 | 3 × 4 = 12 → 9312), × 5, × 25, × 125, × 9 / 99 / 999, × 11, doubling, squares ending in 5, (n − d)(n + d),
   squares near round numbers, round and fix, split by place, halve and double
-- **Divide**: ÷ 5, ÷ 25, ÷ 125, halving, chunking, split the divisor (÷ 24 = ÷ 8 ÷ 3)
+- **Divide**: ÷ 5 (× 2, then move the point 1 left), ÷ 25, ÷ 125, halving, chunking, split the divisor (÷ 24 = ÷ 8 ÷ 3)
 - **Add / Subtract**: round and take back, left to right, 1000 − n, counting up
 
 ## Difficulty

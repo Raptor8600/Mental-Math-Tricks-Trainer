@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mental Math Tricks Trainer</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <main>
+        <!-- ================= SETUP ================= -->
+        <section id="setup">
+            <h1>🧠 Mental Math Tricks Trainer</h1>
+            <p class="sub">Every problem shows the trick step by step, in numbers only. Repeat it until it's automatic.</p>
+
+            <h3>1 · Difficulty</h3>
+            <div class="seg" id="diffs">
+                <button class="diff-btn" data-diff="easy">Easy</button>
+                <button class="diff-btn" data-diff="medium">Medium</button>
+                <button class="diff-btn" data-diff="hard">Hard</button>
+                <button class="diff-btn" data-diff="extreme">Extreme <small>multi-step</small></button>
+            </div>
+
+            <h3>2 · Topics <button class="link" id="allCats">all</button> · <button class="link" id="noCats">none</button></h3>
+            <div id="cats" class="chips"></div>
+            <p id="poolInfo" class="muted"></p>
+
+            <div class="row">
+                <div>
+                    <h3>3 · Rounds</h3>
+                    <select id="rounds">
+                        <option value="10">10 rounds</option>
+                        <option value="20">20 rounds</option>
+                        <option value="30">30 rounds</option>
+                        <option value="50">50 rounds</option>
+                        <option value="0">Endless</option>
+                    </select>
+                </div>
+                <div>
+                    <h3>4 · Hints</h3>
+                    <div class="seg" id="hintModes">
+                        <button data-mode="full">Always show</button>
+                        <button data-mode="step">One step at a time</button>
+                        <button data-mode="after">After I answer</button>
+                    </div>
+                </div>
+            </div>
+
+            <button id="startBtn" class="primary big" disabled>▶ Start</button>
+        </section>
+
+        <!-- ================= GAME ================= -->
+        <section id="game" hidden>
+            <div class="top-bar">
+                <span id="scoreDisplay">Score 0</span>
+                <span id="roundDisplay">Round 1</span>
+                <span id="streakDisplay">🔥 0</span>
+                <span id="timer">0.0s</span>
+                <span class="spacer"></span>
+                <button id="muteBtn" class="small">🔊</button>
+                <button id="quitBtn" class="small">End ✕</button>
+            </div>
+
+            <div id="tag" class="tag"></div>
+            <div id="question" class="equation"></div>
+
+            <div id="hint" class="hint"></div>
+            <div class="hint-controls">
+                <button id="stepBtn" class="small">💡 Next step (H)</button>
+                <button id="allBtn" class="small">Show all steps (A)</button>
+            </div>
+
+            <div class="answer-row">
+                <input id="answer" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="Your answer" />
+                <span id="unit"></span>
+                <button id="submitBtn" class="primary">Check ⏎</button>
+                <button id="skipBtn">Reveal (S)</button>
+            </div>
+
+            <div id="result" class="result-box">Type your answer and press Enter.</div>
+
+            <div id="afterBtns" class="after-btns" hidden>
+                <button id="nextBtn" class="primary">Next ▶ (Enter)</button>
+                <button id="sameBtn">🔁 Same trick, new numbers (R)</button>
+            </div>
+        </section>
+
+        <!-- ================= SUMMARY ================= -->
+        <section id="summary" hidden>
+            <h2>🏁 Session done</h2>
+            <div id="sumStats" class="sum-stats"></div>
+            <h3>Tricks this session <span class="muted">(weakest first)</span></h3>
+            <table id="sumTable" class="sum-table"></table>
+            <div class="after-btns">
+                <button id="againBtn" class="primary">▶ Play again</button>
+                <button id="settingsBtn">⚙ Change settings</button>
+            </div>
+        </section>
+
+        <!-- ================= LEGEND ================= -->
+        <section class="tutorial-box">
+            <h3>📘 How to read a hint</h3>
+            <div class="legend">
+                <div><code>48<b class="chg">00</b></code> yellow = the new / changed number</div>
+                <div><code><b class="chg">6</b><b class="mov">.</b><b class="chg">48</b> <span class="shift">⟵</span></code> blue dot = the decimal point moved (1 arrow = 1 place)</div>
+                <div><code>48<s class="rm">00</s></code> red = zeros removed</div>
+                <div><code><span class="arr">→</span></code> becomes</div>
+                <div><code>4 <span class="bar">|</span> 11 <span class="bar">|</span> 7</code> separate digit columns</div>
+                <div><code>①  ②</code> stages of a multi-step problem</div>
+            </div>
+            <p class="muted">Key ideas: <b>% = ÷ 100</b> (point moves 2 left / two zeros come off). To <b>turn a division into a %</b>, × 100 (point moves 2 right / two zeros go on).
+                The last step stays blurred until you answer. Click it to peek.</p>
+            <p class="muted">Keys: <kbd>Enter</kbd> check / next · <kbd>H</kbd> next hint step · <kbd>A</kbd> all steps · <kbd>R</kbd> same trick again · <kbd>S</kbd> reveal. Answers can be typed as <code>0.375</code>, <code>37.5%</code> or <code>3/8</code>.</p>
+        </section>
+    </main>
+
+    <script src="tricks.js"></script>
+    <script src="game.js"></script>
+</body>
+
+</html>

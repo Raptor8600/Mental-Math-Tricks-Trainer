@@ -30,10 +30,45 @@
         try { localStorage.setItem(PREF_KEY, JSON.stringify({ diff: S.diff, cats: [...S.cats], rounds: S.rounds, hint: S.hint, sound: S.sound })); } catch (e) { /* ignore */ }
     }
     function stats() { try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); } catch (e) { return {}; } }
-    function recordStat(id, ok, ms) {
+    // saved in this browser's localStorage: stays until you reset it or clear site data
+    const META = '_meta';
+    const today = () => new Date().toLocaleDateString('en-CA');
+    function recordStat(id, ok, ms, diff) {
         const st = stats(); const s = st[id] || { n: 0, ok: 0, ms: 0 };
-        s.n++; if (ok) s.ok++; s.ms += ms; st[id] = s;
+        s.n++; if (ok) s.ok++; s.ms += ms;
+        s.r = (s.r || []).concat(ok ? 1 : 0).slice(-8);          // last 8 first-try results
+        if (ok) s.hi = Math.max(s.hi || 0, DIFF_RANK[diff] || 0); // hardest level answered right
+        st[id] = s;
+        const m = st[META] || { days: [] };
+        if (m.days[m.days.length - 1] !== today()) m.days = m.days.concat(today()).slice(-400);
+        st[META] = m;
         try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (e) { /* ignore */ }
+    }
+    const DIFF_RANK = { easy: 1, medium: 2, hard: 3, extreme: 4 };
+    const DIFF_NAME = ['', 'Easy', 'Medium', 'Hard', 'Extreme'];
+
+    // Quizlet-style levels from your recent first-try answers
+    const LEVELS = [
+        { key: 'new', label: 'Not started' },
+        { key: 'learning', label: 'Still learning' },
+        { key: 'familiar', label: 'Almost there' },
+        { key: 'mastered', label: 'Mastered' },
+    ];
+    function level(s) {
+        if (!s || !s.n) return 0;
+        const r = s.r || [], got = r.reduce((a, b) => a + b, 0), last3 = r.slice(-3);
+        if (r.length >= 5 && got / r.length >= 0.8 && last3.every(Boolean)) return 3;
+        if (r.length >= 3 && got / r.length >= 0.5) return 2;
+        return 1;
+    }
+    function dayStreak(days) {
+        let n = 0; const d = new Date();
+        if (days[days.length - 1] !== today()) d.setDate(d.getDate() - 1);   // today not played yet: count from yesterday
+        for (let i = days.length - 1; i >= 0; i--) {
+            if (days[i] !== d.toLocaleDateString('en-CA')) break;
+            n++; d.setDate(d.getDate() - 1);
+        }
+        return n;
     }
 
     function play(name) {
@@ -48,6 +83,9 @@
             .replace(/\[\[(.+?)\]\]/g, '<b class="chg">$1</b>')
             .replace(/\{\{(.+?)\}\}/g, '<b class="mov">$1</b>')
             .replace(/~~(.+?)~~/g, '<s class="rm">$1</s>')
+            .replace(/⦅(.+?)⦆/g, '<b class="pa">$1</b>')
+            .replace(/⦃(.+?)⦄/g, '<b class="pb">$1</b>')
+            .replace(/⦗(.+?)⦘/g, '<b class="pc">$1</b>')
             .replace(/(⟵+|⟶+)/g, '<span class="shift">$1</span>')
             .replace(/ → /g, ' <span class="arr">→</span> ')
             .replace(/ \| /g, ' <span class="bar">|</span> ');
@@ -74,7 +112,52 @@
         $('rounds').onchange = () => { S.rounds = +$('rounds').value; savePrefs(); };
         $('startBtn').onclick = () => { S.drill = null; S.drillDiff = null; startGame(); };
     }
+    /* ---------- progress (main menu) ---------- */
+    const bar = (counts, total) => '<div class="pbar">' + [3, 2, 1].map((l) =>
+        counts[l] ? `<span class="lv${l}" style="width:${counts[l] / total * 100}%"></span>` : '').join('') + '</div>';
+    function renderProgress() {
+        const st = stats(), open = new Set([...document.querySelectorAll('#progress details[open]')].map((d) => d.dataset.cat));
+        const all = [0, 0, 0, 0];
+        let answered = 0, right = 0;
+        T.TRICKS.forEach((t) => { const s = st[t.id]; all[level(s)]++; if (s) { answered += s.n; right += s.ok; } });
+        const total = T.TRICKS.length, streak = dayStreak((st[META] || { days: [] }).days);
+        $('progressTop').innerHTML = answered
+            ? `📈 <b>${all[3]}</b> of ${total} tricks mastered${streak ? ` · 🔥 ${streak}-day streak` : ''} · <a href="#progress">see progress ↓</a>`
+            : '';
+        let html = `<div class="prog-head"><div><b class="big-num">${Math.round(all[3] / total * 100)}%</b> mastered</div>` +
+            `<div class="prog-stats"><span><b>${answered}</b> answered</span><span><b>${answered ? Math.round(right / answered * 100) : 0}%</b> first try</span><span><b>${streak}</b> day streak</span></div></div>` +
+            bar(all, total) +
+            `<div class="prog-legend">${LEVELS.slice().reverse().map((L, i) => `<span><i class="dot lv${3 - i}"></i>${L.label} <b>${all[3 - i]}</b></span>`).join('')}</div>`;
+        const groups = {};
+        T.TRICKS.forEach((t) => (groups[t.cat] = groups[t.cat] || []).push(t));
+        Object.keys(groups).forEach((cat) => {
+            const ts = groups[cat], c = [0, 0, 0, 0];
+            ts.forEach((t) => c[level(st[t.id])]++);
+            html += `<details data-cat="${cat}"${open.has(cat) ? ' open' : ''}><summary><span class="pc-name">${esc(CAT_LABEL[cat] || cat)}</span>` +
+                `<span class="pc-bar">${bar(c, ts.length)}</span><span class="pc-num">${c[3]}/${ts.length}</span></summary><table class="prog-table">` +
+                ts.map((t) => {
+                    const s = st[t.id], lv = level(s), r = (s && s.r) || [];
+                    const diff = t.diffs.includes(S.diff) ? S.diff : t.diffs[0];
+                    const meta = s ? [`${Math.round(s.ok / s.n * 100)}% right`, `${(s.ms / s.n / 1000).toFixed(1)}s avg`, s.hi ? `best: ${DIFF_NAME[s.hi]}` : ''].filter(Boolean).join(' · ') : '';
+                    return `<tr><td><span class="lvtag lv${lv}">${LEVELS[lv].label}</span></td>` +
+                        `<td>${esc(t.name)}${meta ? `<div class="pmeta">${meta}</div>` : ''}</td>` +
+                        `<td class="recent">${r.map((x) => (x ? '<i class="ok"></i>' : '<i class="no"></i>')).join('')}</td>` +
+                        `<td><button class="small drill-p" data-id="${t.id}" data-diff="${diff}">Practice ▶</button></td></tr>`;
+                }).join('') + '</table></details>';
+        });
+        $('progressBody').innerHTML = html;
+        document.querySelectorAll('.drill-p').forEach((b) => {
+            b.onclick = () => { S.drill = b.dataset.id; S.drillDiff = b.dataset.diff; S.rounds = S.rounds || 10; startGame(); };
+        });
+    }
+    function resetProgress() {
+        if (!confirm('Reset ALL progress? Your mastery levels, streak and history will be erased. Your settings stay. This can\'t be undone.')) return;
+        try { localStorage.removeItem(STATS_KEY); } catch (e) { /* ignore */ }
+        renderProgress();
+    }
+
     function refreshSetup() {
+        renderProgress();
         document.querySelectorAll('.diff-btn').forEach((b) => b.classList.toggle('selected', b.dataset.diff === S.diff));
         document.querySelectorAll('#hintModes button').forEach((b) => b.classList.toggle('selected', b.dataset.mode === S.hint));
         let n = 0;
@@ -201,7 +284,7 @@
         const first = ok && S.attempts === 1;
         if (ok) { S.streak++; S.best = Math.max(S.best, S.streak); } else S.streak = 0;
         S.log.push({ id: S.Q.id, name: S.Q.name, diff: S.Q.diff, ok, first, ms });
-        recordStat(S.Q.id, first, ms);
+        recordStat(S.Q.id, first, ms, S.Q.diff);
         renderHint();
         const ans = T.answerText(S.Q), secs = (ms / 1000).toFixed(1);
         const res = $('result');
@@ -274,6 +357,7 @@
         $('muteBtn').onclick = () => { S.sound = !S.sound; savePrefs(); updateTop(); };
         $('quitBtn').onclick = summary;
         $('againBtn').onclick = () => startGame();
+        $('resetBtn').onclick = resetProgress;
         $('settingsBtn').onclick = () => { S.drill = null; S.drillDiff = null; show('setup'); refreshSetup(); };
 
         document.addEventListener('keydown', (e) => {

@@ -65,3 +65,9 @@ Answers can be typed as `0.375`, `37.5%`, `3/8` or `.0174`; commas are ignored.
 - `tricks.js`: all the trick generators and their step-by-step hints (pure logic, also runs in Node)
 - `game.js`: the UI
 - `index.html`, `style.css`, `click.mp3`, `success.mp3`
+
+## Progress
+
+The main menu shows how far you've got, Quizlet-style: each trick is **Not started**, **Still learning**, **Almost there** or **Mastered**, grouped by topic, with your last 8 first-try results, accuracy, average time, the hardest level you've beaten, and a **Practice ▶** button. A trick is Mastered at 80%+ first-try on its recent tries, including the last 3 in a row.
+
+Progress is saved in the browser's `localStorage` (no account, nothing sent anywhere). It stays until you press **↺ Reset progress** or clear the site's data; private windows don't keep it.

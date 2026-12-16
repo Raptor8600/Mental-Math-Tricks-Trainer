@@ -40,6 +40,8 @@
   const C = (s) => `[[${s}]]`;
   const M = (s) => `{{${s}}}`;
   const X = (s) => `~~${s}~~`;
+  // colour pairs: same colour = multiply those two together
+  const PA = (s) => `⦅${s}⦆`, PB = (s) => `⦃${s}⦄`, PC = (s) => `⦗${s}⦘`;
   const LA = (k) => '⟵'.repeat(k);
   const RA = (k) => '⟶'.repeat(k);
   function hiNum(s) { const i = s.indexOf('.'); return i < 0 ? C(s) : C(s.slice(0, i)) + M('.') + C(s.slice(i + 1)); }
@@ -162,7 +164,11 @@
 
   // a/b × N  →  N ÷ b × a
   function fracOfLines(a, b, N) {
-    const lines = divLines(N, b);
+    const n = fmt(N), lines = [
+      `${a}/${b} × ${n} = ${a}/${b} × ${C(`${n}/1`)}`,
+      `${PA(a)}/${PB(b)} × ${PA(n)}/${PB(1)} = (${PA(a)} × ${PA(n)})/(${PB(b)} × ${PB(1)}) = ${C(`${a === 1 ? n : `(${a} × ${n})`}/${b}`)}`,
+      `${a === 1 ? n : `(${a} × ${n})`}/${b} = ${n} ÷ ${b}${a === 1 ? '' : ` × ${a}`}`,
+      ...divLines(N, b)];
     if (a !== 1) lines.push(mulLine(r(N / b), a));
     return lines;
   }
@@ -482,14 +488,15 @@
     if (a * e === c * b) op = '+';
     // 🦋 butterfly: cross-multiply for the wings, multiply the bottoms for the body
     const w1 = a * e, w2 = c * b, body = b * e, num = op === '+' ? w1 + w2 : w1 - w2, lines = [];
-    lines.push(`${a}/${b} ${op} ${c}/${e} = (${a} × ${e} ${op} ${c} × ${b})/(${b} × ${e})`);
-    lines.push(`${a} × ${e} = ${C(w1)}    ${c} × ${b} = ${C(w2)}    ${b} × ${e} = ${C(body)}`);
-    lines.push(`(${w1} ${op} ${w2})/${body} = ${C(`${num}/${body}`)}`);
+    lines.push(`🦋 ${PA(a)}/${b} ${op} ${c}/${PA(e)} → ${PA(a)} × ${PA(e)} = ${C(w1)}`);
+    lines.push(`🦋 ${a}/${PB(b)} ${op} ${PB(c)}/${e} → ${PB(c)} × ${PB(b)} = ${C(w2)}`);
+    lines.push(`🦋 ${a}/${PC(b)} ${op} ${c}/${PC(e)} → ${PC(b)} × ${PC(e)} = ${C(body)}`);
+    lines.push(`(${PA(w1)} ${op} ${PB(w2)})/${PC(body)} = ${C(`${num}/${body}`)}`);
     const [n2, d2] = reduceLines(num, body, lines);
     return { q: `${a}/${b} ${op} ${c}/${e}`, kind: 'frac', frac: [n2, d2], a: n2 / d2, rule: `🦋 ${a}/${b} ✕ ${c}/${e}`, steps: lines };
   } });
 
-  add({ id: 'fracMulDiv', cat: 'frac', name: '× fractions straight across · ÷ = flip, then ×', diffs: ['easy', 'medium', 'hard'], make(d) {
+  add({ id: 'fracMulDiv', cat: 'frac', name: '× fractions straight across · ÷ crosswise', diffs: ['easy', 'medium', 'hard'], make(d) {
     const lim = d === 'easy' ? 9 : d === 'medium' ? 12 : 30;
     for (let t = 0; t < 2000; t++) {
       const a = ri(1, lim), b = ri(2, lim), c = ri(1, lim), e = ri(2, lim);
@@ -498,13 +505,14 @@
       if (g1 * g2 < (d === 'easy' ? 1 : d === 'medium' ? 2 : 6)) continue;
       const isDiv = chance(0.5), lines = [];
       let q = `${a}/${b} × ${c}/${e}`;
-      if (isDiv) { q = `${a}/${b} ÷ ${e}/${c}`; lines.push(`${a}/${b} ÷ ${e}/${c} = ${a}/${b} × ${C(`${c}/${e}`)}`); }
+      if (isDiv) { q = `${a}/${b} ÷ ${e}/${c}`; lines.push(`${PA(a)}/${PB(b)} ÷ ${PB(e)}/${PA(c)} = (${PA(a)} × ${PA(c)})/(${PB(b)} × ${PB(e)})`); }
+      else lines.push(`${PA(a)}/${PB(b)} × ${PA(c)}/${PB(e)} = (${PA(a)} × ${PA(c)})/(${PB(b)} × ${PB(e)})`);
       const dv = (x, g) => (g > 1 ? `(${x} ÷ ${C(g)})` : `${x}`);
-      if (g1 * g2 > 1) lines.push(`${dv(a, g1)}/${dv(b, g2)} × ${dv(c, g2)}/${dv(e, g1)} = ${C(`${a / g1}/${b / g2}`)} × ${C(`${c / g2}/${e / g1}`)}`);
+      if (g1 * g2 > 1) lines.push(`(${dv(a, g1)} × ${dv(c, g2)})/(${dv(b, g2)} × ${dv(e, g1)}) = (${C(a / g1)} × ${C(c / g2)})/(${C(b / g2)} × ${C(e / g1)})`);
       const num = (a / g1) * (c / g2), den = (b / g2) * (e / g1);
       lines.push(`(${a / g1} × ${c / g2})/(${b / g2} × ${e / g1}) = ${C(`${num}/${den}`)}`);
       const [n2, d2] = reduceLines(num, den, lines);
-      return { q, kind: 'frac', frac: [n2, d2], a: n2 / d2, rule: isDiv ? `÷ ${e}/${c} = × ${c}/${e}` : '↑ × ↑ / ↓ × ↓', steps: lines };
+      return { q, kind: 'frac', frac: [n2, d2], a: n2 / d2, rule: isDiv ? '÷ → ✕' : '× → ⇉', steps: lines };
     }
     return null;
   } });

@@ -128,6 +128,8 @@ select {
 .hint ol.steps li.stage { counter-increment: none; padding-left: 4px; color: var(--purple); font-weight: 700; margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
 .hint ol.steps li.stage:first-child { margin-top: 0; border-top: none; padding-top: 2px; }
 .hint ol.steps li.stage::before { display: none; }
+.hint ol.steps li.opt { opacity: .55; font-size: .92em; }
+.hint ol.steps li.opt::before { content: '+'; background: transparent; border: 1px dashed var(--line); }
 .hint .hint-hidden { color: var(--muted); font-family: inherit; }
 .hint ol.steps li.new { animation: pop .35s ease-out; }
 @keyframes pop { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }

@@ -216,6 +216,13 @@
   }
   const core = (x) => { let c = x; while (c >= 10 && c % 10 === 0) c /= 10; return c; };
 
+  // simplifying is a bonus for tidy fractions (72/100), but required for monsters (40625/100000)
+  function simplifyStep(num, den, lines) {
+    const red = [], [n2, d2] = reduceLines(num, den, red);
+    if (den >= 10000) return { kind: 'frac', frac: [n2, d2], a: n2 / d2, steps: [...lines, ...red] };
+    return { kind: 'frac', frac: [num, den], simple: [n2, d2], a: num / den, steps: [...lines, ...red.map((o) => ({ opt: o }))] };
+  }
+
   /* ---------- Percent of a number ---------- */
   const PF = { 50: [1, 2], 25: [1, 4], 75: [3, 4], 20: [1, 5], 40: [2, 5], 60: [3, 5], 80: [4, 5], 12.5: [1, 8], 37.5: [3, 8], 62.5: [5, 8], 87.5: [7, 8], 150: [3, 2], 125: [5, 4], 250: [5, 2], 2.5: [1, 40] };
   const pctRule = (p) => `${fmt(p)}% = ${fmt(p)} ÷ 100 = ${shiftL(p, 2)}`;
@@ -436,13 +443,13 @@
     return { q: `${a}/${b}`, a: r(a / b * 100), unit: '%', rule: `${a}/${b} = ?/100 = ?%`, steps: lines };
   } });
 
-  add({ id: 'pctToFrac', cat: 'frac', name: '% → fraction (over 100, then simplify)', diffs: ['easy', 'medium', 'hard'], make(d) {
+  add({ id: 'pctToFrac', cat: 'frac', name: '% → fraction (put it over 100)', diffs: ['easy', 'medium', 'hard'], make(d) {
     const b = pick(FRAC_DEN[d]), a = coprimeBelow(b);
     const p = r(a / b * 100), k = decs(p), lines = [`${fmt(p)}% = ${fmt(p)}/100`];
-    let num = Math.round(p * P10(k)), den = 100 * P10(k);
+    const num = Math.round(p * P10(k)), den = 100 * P10(k);
     if (k) lines.push(`${fmt(p)}/100 = (${fmt(p)} × ${P10(k)})/(100 × ${P10(k)}) = ${C(`${num}/${den}`)}`);
-    [num, den] = reduceLines(num, den, lines);
-    return { q: `${fmt(p)}%`, kind: 'frac', frac: [num, den], a: num / den, rule: '% = ÷ 100', steps: lines };
+    else lines[0] = `${fmt(p)}% = ${C(`${num}/100`)}`;
+    return Object.assign({ q: `${fmt(p)}%`, rule: '% = ?/100' }, simplifyStep(num, den, lines));
   } });
 
   add({ id: 'fracAddSub', cat: 'frac', name: 'Add / subtract fractions: butterfly method', diffs: ['easy', 'medium', 'hard'], make(d) {
@@ -505,9 +512,8 @@
 
   add({ id: 'decToFrac', cat: 'dec', name: 'Decimal → fraction', diffs: ['easy', 'medium', 'hard'], make(d) {
     const b = pick(FRAC_DEN[d]), a = coprimeBelow(b), x = r(a / b), k = decs(x);
-    const lines = [`${fmt(x)} → ${C(Math.round(x * P10(k)))} ${RA(k)}  = ${Math.round(x * P10(k))}/${P10(k)}`];
-    const [n2, d2] = reduceLines(Math.round(x * P10(k)), P10(k), lines);
-    return { q: fmt(x), kind: 'frac', frac: [n2, d2], a: n2 / d2, rule: `0.1 = 1/10   0.01 = 1/100`, steps: lines };
+    const I = Math.round(x * P10(k)), lines = [`${fmt(x)} → ${I} ${RA(k)} = ${C(`${I}/${P10(k)}`)}`];
+    return Object.assign({ q: fmt(x), rule: `0.${'_'.repeat(k)} = ?/1${'0'.repeat(k)}` }, simplifyStep(I, P10(k), lines));
   } });
 
   /* ----- Multiply ----- */
@@ -821,7 +827,7 @@
   function valid(Q) {
     if (!Q || !isFinite(Q.a) || !Q.steps || !Q.steps.length) return false;
     if (Q.kind !== 'frac' && decs(Q.a) > 8) return false;
-    const all = [Q.q, Q.rule || '', ...Q.steps.map((s) => (typeof s === 'string' ? s : s.h))].join('\n');
+    const all = [Q.q, Q.rule || '', ...Q.steps.map((s) => (typeof s === 'string' ? s : s.h || s.opt))].join('\n');
     return !/NaN|undefined|Infinity|null|e[+-]\d/.test(all);
   }
   function generate(diff, cats, trickId) {
@@ -862,7 +868,11 @@
     if (a !== 0 && Math.abs(v - a) / Math.abs(a) <= 0.01) return 'close';
     return 'wrong';
   }
-  function answerText(Q) { return Q.kind === 'frac' ? `${Q.frac[0]}/${Q.frac[1]}` : fmt(Q.a) + (Q.unit || ''); }
+  function answerText(Q) {
+    if (Q.kind !== 'frac') return fmt(Q.a) + (Q.unit || '');
+    const f = `${Q.frac[0]}/${Q.frac[1]}`, sf = Q.simple ? `${Q.simple[0]}/${Q.simple[1]}` : f;
+    return sf === f ? f : `${f} = ${sf}`;
+  }
 
   const api = { TRICKS, CATS, generate, countFor, parseAnswer, check, answerText, fmt, _rand01: rand01, _pctOfLines: pctOfLines };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

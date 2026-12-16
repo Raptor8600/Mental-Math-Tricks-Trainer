@@ -119,7 +119,7 @@
         $('answer').focus();
     }
     // reveal up to (and including) the first real step, skipping stage headers
-    function firstShown() { let i = 1; while (i < S.Q.steps.length && typeof S.Q.steps[i - 1] === 'object') i++; return i; }
+    function firstShown() { let i = 1; while (i < S.Q.steps.length && isHeader(S.Q.steps[i - 1])) i++; return i; }
 
     function renderQuestion() {
         const Q = S.Q;
@@ -135,36 +135,38 @@
     function renderHint(prevShown) {
         const Q = S.Q, done = S.state !== 'ask', total = Q.steps.length;
         const vis = done || S.hint === 'full' || S.peeked ? total : S.shown;
+        let lastReq = -1; Q.steps.forEach((s, i) => { if (typeof s === 'string') lastReq = i; });
         let html = '';
         if (Q.rule && (done || S.hint !== 'after' || vis > 0)) html += `<div class="rule">${fracify(md(Q.rule))}</div>`;
         if (vis > 0) {
             html += '<ol class="steps">';
             for (let i = 0; i < vis; i++) {
                 const s = Q.steps[i], fresh = prevShown !== undefined && i >= prevShown ? ' new' : '';
-                if (typeof s === 'object') { html += `<li class="stage${fresh}">${md(s.h)}</li>`; continue; }
-                const blur = i === total - 1 && !done ? ' blurme' : '';
-                html += `<li class="${fresh}${blur}"${blur ? ' title="Click to peek at the answer"' : ''}>${md(s)}</li>`;
+                if (isHeader(s)) { html += `<li class="stage${fresh}">${md(s.h)}</li>`; continue; }
+                const opt = typeof s === 'object';
+                const blur = (i === lastReq || opt) && !done ? ' blurme' : '';
+                html += `<li class="${opt ? 'opt' : ''}${fresh}${blur}"${blur ? ' title="Click to peek at the answer"' : ''}>${md(opt ? s.opt : s)}</li>`;
             }
             html += '</ol>';
         } else {
             html += '<div class="hint-hidden">Hint hidden until you answer. Press <kbd>H</kbd> to peek one step.</div>';
         }
         $('hint').innerHTML = html;
-        const li = $('hint').querySelector('li.blurme');
-        if (li) li.onclick = () => li.classList.remove('blurme');
+        $('hint').querySelectorAll('li.blurme').forEach((li) => { li.onclick = () => li.classList.remove('blurme'); });
         const more = !done && vis < total;
         $('stepBtn').hidden = !more;
         $('allBtn').hidden = !more;
         $('stepBtn').textContent = `💡 Next step (H)  ${countSteps(vis)}/${countSteps(total)}`;
     }
-    const countSteps = (n) => S.Q.steps.slice(0, n).filter((s) => typeof s === 'string').length;
+    const isHeader = (s) => typeof s === 'object' && s.h !== undefined;
+    const countSteps = (n) => S.Q.steps.slice(0, n).filter((s) => !isHeader(s)).length;
 
     function revealStep() {
         if (S.state !== 'ask') return;
         const total = S.Q.steps.length, prev = S.hint === 'full' ? total : S.shown;
         if (prev >= total) return;
         S.shown = prev + 1;
-        while (S.shown < total && typeof S.Q.steps[S.shown - 1] === 'object') S.shown++;
+        while (S.shown < total && isHeader(S.Q.steps[S.shown - 1])) S.shown++;
         renderHint(prev);
         play('click');
     }

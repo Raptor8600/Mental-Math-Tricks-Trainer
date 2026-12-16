@@ -235,7 +235,7 @@
         ((core(p) < 10 && core(n) < 100) || (core(n) < 10 && core(p) < 100))) {
       const P = p * n, cp = core(p), cn = core(n), cc = cp * cn, z = String(P).length - String(cc).length;
       lines.push(`${ps}% × ${ns} = ${ps} × ${ns} ÷ 100`);
-      lines.push(Math.max(cp, cn) < 10 ? mulLine(cp, cn) : mulLine(Math.max(cp, cn), Math.min(cp, cn)));
+      if (Math.min(cp, cn) > 1) lines.push(Math.max(cp, cn) < 10 ? mulLine(cp, cn) : mulLine(Math.max(cp, cn), Math.min(cp, cn)));
       if (z > 0) lines.push(`${ps} × ${ns} = ${cc}${C('0'.repeat(z))}`);
       lines.push(`${fmt(P)} ÷ 100 = ${shiftL(P, 2)}`);
       return { lines, v };
@@ -370,7 +370,7 @@
   /* =====================================================================
      TRICKS
      ===================================================================== */
-  const CATS = { pct: '% of', whatpct: 'What %', pctchg: '% change', frac: 'Fractions', dec: 'Decimals', mul: 'Multiply ×', div: 'Divide ÷', addsub: 'Add / Subtract' };
+  const CATS = { pct: 'Percent', whatpct: 'What percent?', pctchg: 'Percent change', frac: 'Fractions', dec: 'Decimals', mul: 'Multiply ×', div: 'Divide ÷', addsub: 'Add / Subtract' };
   const TRICKS = [];
   const add = (t) => TRICKS.push(Object.assign({ tags: [t.cat] }, t));
   const CIRC = ['①', '②', '③', '④'];
@@ -381,7 +381,7 @@
     let p = pPct(d); const n = nPct(d);
     if (d === 'hard' && n < 1) p = pPct('medium');
     const s = pctOfLines(p, n);
-    return { q: `${fmt(p)}% × ${fmt(n)}`, a: s.v, rule: pctRule(p), steps: s.lines };
+    return { q: `${fmt(p)}% of ${fmt(n)}`, a: s.v, rule: pctRule(p), steps: s.lines };
   } });
 
   add({ id: 'pctSwap', cat: 'pct', name: '% swap: x% of y = y% of x', diffs: ['medium', 'hard'], make(d) {
@@ -390,7 +390,7 @@
     if (PF[p]) return null;
     const [a, b] = PF[n];
     const lines = [`${fmt(p)}% × ${fmt(n)} = ${C(fmt(n) + '%')} × ${C(fmt(p))}`, `${fmt(n)}% = ${a}/${b}`, ...fracOfLines(a, b, p)];
-    return { q: `${fmt(p)}% × ${fmt(n)}`, a: r(p * n / 100), rule: `${fmt(p)}% × ${fmt(n)} = ${fmt(n)}% × ${fmt(p)}`, steps: lines };
+    return { q: `${fmt(p)}% of ${fmt(n)}`, a: r(p * n / 100), rule: `${fmt(p)}% × ${fmt(n)} = ${fmt(n)}% × ${fmt(p)}`, steps: lines };
   } });
 
   /* ----- What % ----- */
@@ -412,14 +412,17 @@
     if (decs(A) > (d === 'medium' ? 2 : 3)) return null;
     const A100 = r(A * 100);
     const lines = [`${fmt(p)}% × ? = ${fmt(A)}`, `? = ${fmt(A)} ÷ ${fmt(p)}% = ${fmt(A)} × 100 ÷ ${fmt(p)}`, `${fmt(A)} × 100 = ${shiftR(A, 2)}`, ...divLines(A100, p)];
-    return { q: `${fmt(p)}% × ? = ${fmt(A)}`, a: W, rule: `÷ ${fmt(p)}% = × 100 ÷ ${fmt(p)}`, steps: lines };
+    return { q: `${fmt(p)}% of ? = ${fmt(A)}`, a: W, rule: `÷ ${fmt(p)}% = × 100 ÷ ${fmt(p)}`, steps: lines };
   } });
 
   /* ----- % change ----- */
-  add({ id: 'pctChange', cat: 'pctchg', name: '% increase / decrease', diffs: ['medium', 'hard'], make(d) {
+  add({ id: 'pctChange', cat: 'pctchg', name: '% increase / decrease', diffs: ['easy', 'medium', 'hard'], make(d) {
     const up = chance(0.5);
     let n, p;
-    if (d === 'medium') { n = r(pick([ri(2, 99) * 10, ri(101, 999), ri(101, 999) / 10])); p = pick([5, 10, 15, 20, 25, 30, 40, 50, ri(2, 49)]); }
+    if (d === 'easy') {   // round numbers only: 80 + 10%, 200 − 25%, 60 + 50%
+      n = pick([ri(2, 20) * 10, ri(1, 9) * 100, ri(2, 10) * 20]); p = pick([10, 20, 25, 50, 5, 30, 40, 75]);
+      if (!Number.isInteger(r(n * p / 100))) return null;
+    } else if (d === 'medium') { n = r(pick([ri(2, 99) * 10, ri(101, 999), ri(101, 999) / 10])); p = pick([5, 10, 15, 20, 25, 30, 40, 50, ri(2, 49)]); }
     else { n = r(pick([ri(1001, 9999) / 100, ri(1001, 9999), ri(101, 999) / 10])); p = pPct('hard'); if (!up && p >= 100) p = r(p - 100) || 37.5; }
     const s = pctChangeLines(n, p, up);
     return { q: `${fmt(n)} ${up ? '+' : '−'} ${fmt(p)}%`, a: s.v, rule: `${up ? '+' : '−'}${fmt(p)}% = × ${fmt(s.mult)}`, steps: s.lines };
@@ -432,7 +435,7 @@
     else if (d === 'medium') { b = pick([3, 4, 5, 6, 8, 9, 12]); q = r(pick([ri(2, 99), ri(11, 99) / 10])); }
     else { b = pick([7, 8, 12, 15, 16, 25, 40, 24, 125]); q = r(pick([ri(101, 999) / 100, ri(11, 99) / 1000, ri(21, 199)])); }
     const a = coprimeBelow(b), N = r(q * b);
-    return { q: `${a}/${b} × ${fmt(N)}`, a: r(q * a), rule: `${a}/${b} × ${fmt(N)} = ${fmt(N)} ÷ ${b} × ${a}`, steps: fracOfLines(a, b, N) };
+    return { q: `${a}/${b} of ${fmt(N)}`, a: r(q * a), rule: `${a}/${b} × ${fmt(N)} = ${fmt(N)} ÷ ${b} × ${a}`, steps: fracOfLines(a, b, N) };
   } });
 
   const FRAC_DEN = { easy: [2, 4, 5, 10, 20, 25, 50], medium: [8, 20, 25, 40, 50, 16], hard: [16, 32, 40, 80, 125, 200, 64, 250, 8] };
@@ -776,7 +779,7 @@
   add({ id: 'chPctFrac', cat: 'chain', tags: ['pct', 'frac'], name: '% of a fraction of a number', diffs: ['extreme'], make() {
     const F = fracPick(), p = pPct('medium'), s2 = pctOfLines(p, F.v);
     if (decs(F.N) > 5) return null;
-    return { q: `${fmt(p)}% × (${F.fa}/${F.b} × ${fmt(F.N)})`, a: s2.v, rule: pctRule(p),
+    return { q: `${fmt(p)}% of (${F.fa}/${F.b} of ${fmt(F.N)})`, a: s2.v, rule: pctRule(p),
       steps: chain([{ h: `${F.fa}/${F.b} × ${fmt(F.N)}`, lines: fracOfLines(F.fa, F.b, F.N) }, { h: `${fmt(p)}% × ${fmt(F.v)}`, lines: s2.lines }]) };
   } });
   add({ id: 'chFracWhatPct', cat: 'chain', tags: ['frac', 'whatpct'], name: 'Fraction of a number, as a % of another', diffs: ['extreme'], make() {
@@ -784,7 +787,7 @@
     const Mv = r(F.v * 100 / p);
     if (decs(Mv) > 5 || decs(F.N) > 5) return null;
     const s2 = whatPctLines(F.v, Mv);
-    return { q: `(${F.fa}/${F.b} × ${fmt(F.N)}) ÷ ${fmt(Mv)}`, a: p, unit: '%', rule: '÷ → × 100 = %',
+    return { q: `(${F.fa}/${F.b} of ${fmt(F.N)}) ÷ ${fmt(Mv)}`, a: p, unit: '%', rule: '÷ → × 100 = %',
       steps: chain([{ h: `${F.fa}/${F.b} × ${fmt(F.N)}`, lines: fracOfLines(F.fa, F.b, F.N) }, { h: `${fmt(F.v)} ÷ ${fmt(Mv)} = ?%`, lines: s2.lines }]) };
   } });
   add({ id: 'chPctChange2', cat: 'chain', tags: ['pctchg', 'pct'], name: 'Two % changes in a row', diffs: ['extreme'], make() {
@@ -799,7 +802,7 @@
   add({ id: 'chPctPct', cat: 'chain', tags: ['pct'], name: '% of a % of a number', diffs: ['extreme'], make() {
     const n = nPct('medium'), q2 = pPct('medium'), p = pick([10, 20, 25, 50, 5, 15, 30, 40, 12.5, 75]);
     const s1 = pctOfLines(q2, n), s2 = pctOfLines(p, s1.v);
-    return { q: `${fmt(p)}% × ${fmt(q2)}% × ${fmt(n)}`, a: s2.v, rule: pctRule(q2),
+    return { q: `${fmt(p)}% of ${fmt(q2)}% of ${fmt(n)}`, a: s2.v, rule: pctRule(q2),
       steps: chain([{ h: `${fmt(q2)}% × ${fmt(n)}`, lines: s1.lines }, { h: `${fmt(p)}% × ${fmt(s1.v)}`, lines: s2.lines }]) };
   } });
   add({ id: 'chMulDiv', cat: 'chain', tags: ['dec', 'mul', 'div'], name: 'Decimal × decimal, then ÷ a decimal', diffs: ['extreme'], make() {
@@ -815,7 +818,7 @@
     const p = pPct('medium'), n = nPct('medium'), F = fracPick();
     if (decs(F.N) > 4) return null;
     const s1 = pctOfLines(p, n), v = r(s1.v + F.v);
-    return { q: `${fmt(p)}% × ${fmt(n)} + ${F.fa}/${F.b} × ${fmt(F.N)}`, a: v, rule: pctRule(p),
+    return { q: `${fmt(p)}% of ${fmt(n)} + ${F.fa}/${F.b} of ${fmt(F.N)}`, a: v, rule: pctRule(p),
       steps: chain([{ h: `${fmt(p)}% × ${fmt(n)}`, lines: s1.lines }, { h: `${F.fa}/${F.b} × ${fmt(F.N)}`, lines: fracOfLines(F.fa, F.b, F.N) }, { h: `${fmt(s1.v)} + ${fmt(F.v)}`, lines: addLines(s1.v, F.v) }]) };
   } });
 

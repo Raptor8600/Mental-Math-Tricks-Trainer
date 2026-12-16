@@ -123,7 +123,7 @@
 
     function renderQuestion() {
         const Q = S.Q;
-        $('tag').innerHTML = `<span class="cat">${esc(CAT_LABEL[Q.cat] || Q.cat)}</span>${esc(Q.name)}<span class="dtag ${Q.diff}">${Q.diff}</span>`;
+        $('tag').innerHTML = `<span class="cat">${esc(CAT_LABEL[Q.cat] || Q.cat)}</span> · ${esc(Q.name)} <span class="dtag ${Q.diff}">${Q.diff}</span>`;
         const tail = Q.kind === 'frac' ? '?/?' : (Q.unit === '%' ? '?%' : '?');
         $('question').innerHTML = Q.q.includes('?')
             ? fracify(esc(Q.q)).replace('?', '<span class="qm">?</span>')

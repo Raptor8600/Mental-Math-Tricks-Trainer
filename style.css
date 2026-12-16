@@ -220,7 +220,9 @@ kbd { font-family: var(--mono); background: #2e323c; border: 1px solid var(--lin
 .lvtag.lv0 { color: #cfd3dc; }
 .recent { white-space: nowrap; }
 .recent i { display: inline-block; width: 7px; height: 14px; margin-right: 2px; border-radius: 2px; vertical-align: middle; }
-.recent i.ok { background: #3ecf8e; } .recent i.no { background: var(--red); }
+.recent i.ok { background: #3ecf8e; } .recent i.slow { background: #2b8a63; } .recent i.no { background: var(--red); }
+.recent i { vertical-align: bottom; }
+.pmeta b { color: #fff; }
 .small-print { font-size: .82rem; margin: 12px 0 10px; }
 button.danger { border-color: var(--red); color: var(--red); background: transparent; }
 button.danger:hover { background: rgba(255, 107, 107, .12); }
@@ -232,3 +234,8 @@ button.danger:hover { background: rgba(255, 107, 107, .12); }
     .pc-name { width: 100px; }
     .lvtag { font-size: .7rem; padding: 1px 6px; }
 }
+.how-score { background: #20242d; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 0 0 14px; font-size: .9rem; color: var(--muted); }
+.how-score > b { color: #fff; }
+.how-score ul { margin: 6px 0 0; padding-left: 4px; list-style: none; }
+.how-score li { margin: 3px 0; }
+.how-score li b { color: #fff; }
